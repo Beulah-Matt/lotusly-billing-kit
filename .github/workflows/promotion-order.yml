@@ -15,4 +15,3 @@ jobs:
           if [ "$GITHUB_BASE_REF" = "main" ] && [ "$GITHUB_HEAD_REF" != "staging" ]; then
             echo "PRs into main must come from staging"; exit 1
           fi
-
