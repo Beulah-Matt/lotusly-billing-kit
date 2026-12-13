@@ -2,6 +2,7 @@ name: promotion-order
 on:
   pull_request:
     branches: [staging, main]
+    types: [opened, synchronize, reopened, edited]
 jobs:
   check-source-branch:
     runs-on: ubuntu-latest
