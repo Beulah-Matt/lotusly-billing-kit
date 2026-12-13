@@ -1,4 +1,4 @@
-import type { Money } from "../money.js";
+import type { Money } from "../primitives/money.js";
 
 export type Id = string;
 
@@ -36,6 +36,9 @@ export interface Subscription {
   cancelAtPeriodEnd: boolean;
   scheduledPlanId?: string;
 }
+
+export type SubscriptionStatus =
+  "trialing" | "active" | "past_due" | "canceled";
 
 export type InvoiceStatus =
   "draft" | "open" | "paid" | "void" | "uncollectible";

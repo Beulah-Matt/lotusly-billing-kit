@@ -23,6 +23,68 @@ module.exports = {
       to: { path: "^packages/", pathNot: "^packages/(core|testing|$1)/" },
     },
     {
+      name: "no-circular",
+      severity: "error",
+      comment: "Circular imports are never allowed.",
+      from: {},
+      to: { circular: true },
+    },
+    {
+      name: "layer-primitives",
+      severity: "error",
+      comment:
+        "Layers import downward only: primitives < entities < events < ports and domain < use-cases. See packages/core/src/README.md.",
+      from: { path: "^packages/core/src/primitives/" },
+      to: {
+        path: "^packages/core/src/",
+        pathNot: "^packages/core/src/(primitives)/",
+      },
+    },
+    {
+      name: "layer-entities",
+      severity: "error",
+      comment:
+        "Layers import downward only: primitives < entities < events < ports and domain < use-cases. See packages/core/src/README.md.",
+      from: { path: "^packages/core/src/entities/" },
+      to: {
+        path: "^packages/core/src/",
+        pathNot: "^packages/core/src/(entities|primitives)/",
+      },
+    },
+    {
+      name: "layer-events",
+      severity: "error",
+      comment:
+        "Layers import downward only: primitives < entities < events < ports and domain < use-cases. See packages/core/src/README.md.",
+      from: { path: "^packages/core/src/events/" },
+      to: {
+        path: "^packages/core/src/",
+        pathNot: "^packages/core/src/(events|primitives|entities)/",
+      },
+    },
+    {
+      name: "layer-ports",
+      severity: "error",
+      comment:
+        "Layers import downward only: primitives < entities < events < ports and domain < use-cases. See packages/core/src/README.md.",
+      from: { path: "^packages/core/src/ports/" },
+      to: {
+        path: "^packages/core/src/",
+        pathNot: "^packages/core/src/(ports|primitives|entities|events)/",
+      },
+    },
+    {
+      name: "layer-domain",
+      severity: "error",
+      comment:
+        "Layers import downward only: primitives < entities < events < ports and domain < use-cases. See packages/core/src/README.md.",
+      from: { path: "^packages/core/src/domain/" },
+      to: {
+        path: "^packages/core/src/",
+        pathNot: "^packages/core/src/(domain|primitives|entities|events)/",
+      },
+    },
+    {
       name: "no-unresolvable-imports",
       severity: "error",
       comment:

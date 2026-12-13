@@ -1,5 +1,5 @@
-import type { FailureReason, Id } from "./entities/index.js";
-import type { Money } from "./money.js";
+import type { FailureReason, Id } from "../entities/index.js";
+import type { Money } from "../primitives/money.js";
 
 interface Base {
   /** The kit's reference, echoed back by the provider. */

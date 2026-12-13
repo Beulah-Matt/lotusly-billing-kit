@@ -1,6 +1,6 @@
 import type { FailureReason } from "../entities/index.js";
-import type { ProviderEvent } from "../events.js";
-import type { Money } from "../money.js";
+import type { ProviderEvent } from "../events/index.js";
+import type { Money } from "../primitives/money.js";
 
 export interface ProviderCapabilities {
   methods: readonly string[];
