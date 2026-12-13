@@ -30,5 +30,8 @@
     "build": "tsup",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "fast-check": "^4.11.0"
   }
 }

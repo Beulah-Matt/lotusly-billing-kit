@@ -82,3 +82,16 @@ describe("resolveEntitlements", () => {
     ).toThrow(RangeError);
   });
 });
+
+describe("past_due", () => {
+  it("keeps the paid plan during retries", () => {
+    const s = resolveEntitlements({
+      catalogue,
+      planId: "grower",
+      grants: [],
+      status: "past_due",
+      now,
+    });
+    expect(can(s, "financials")).toBe(true);
+  });
+});

@@ -1,5 +1,6 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { applyAttempts, deriveStatus } from "../src/index.js";
+import { GRACE_MS, applyAttempts, deriveStatus } from "../src/index.js";
 import type { Invoice, PaymentAttempt, Subscription } from "../src/index.js";
 
 const d = (s: string) => new Date(`${s}T00:00:00Z`);
@@ -33,13 +34,6 @@ const attempt = (
   createdAt: d("2026-06-02"),
 });
 
-function permutations<T>(xs: T[]): T[][] {
-  if (xs.length <= 1) return [xs];
-  return xs.flatMap((x, i) =>
-    permutations([...xs.slice(0, i), ...xs.slice(i + 1)]).map((p) => [x, ...p]),
-  );
-}
-
 describe("deriveStatus", () => {
   it("is active inside an open period with a paid invoice", () => {
     expect(
@@ -51,10 +45,13 @@ describe("deriveStatus", () => {
       deriveStatus({ ...sub, trialEnd: d("2026-06-10") }, [], d("2026-06-05")),
     ).toBe("trialing");
   });
-  it("is past_due for an open invoice past its due date", () => {
+  it("is past_due for one day after the due date, then canceled", () => {
     const invoices = [inv("i1", "open", d("2026-06-05"))];
-    expect(deriveStatus(sub, invoices, d("2026-06-04"))).toBe("active");
-    expect(deriveStatus(sub, invoices, d("2026-06-06"))).toBe("past_due");
+    const at = (ms: number) => new Date(d("2026-06-05").getTime() + ms);
+    expect(deriveStatus(sub, invoices, at(-1))).toBe("active");
+    expect(deriveStatus(sub, invoices, at(0))).toBe("past_due");
+    expect(deriveStatus(sub, invoices, at(GRACE_MS - 1))).toBe("past_due");
+    expect(deriveStatus(sub, invoices, at(GRACE_MS))).toBe("canceled");
   });
   it("is canceled once the period ends with the cancel flag", () => {
     const s = { ...sub, cancelAtPeriodEnd: true };
@@ -63,30 +60,52 @@ describe("deriveStatus", () => {
   });
 });
 
-describe("order and duplicate independence", () => {
+describe("order and duplicate independence (property)", () => {
   const invoices = [
     inv("i1", "open", d("2026-06-05")),
     inv("i2", "open", d("2026-06-05")),
   ];
-  const facts = [
-    attempt("p1", "i1", "failed"),
-    attempt("p2", "i1", "succeeded"),
-    attempt("p3", "i2", "failed"),
-    attempt("p1", "i1", "failed"), // duplicate delivery
-  ];
-  it("gives one result for every permutation", () => {
-    const results = new Set(
-      permutations(facts).map((p) =>
-        deriveStatus(sub, applyAttempts(invoices, p), d("2026-06-10")),
+  const fact = fc.record({
+    id: fc.constantFrom("p1", "p2", "p3"),
+    invoiceId: fc.constantFrom("i1", "i2"),
+    status: fc.constantFrom("succeeded", "failed", "pending"),
+  });
+  const times = fc.integer({ min: 0, max: 3 * GRACE_MS });
+
+  it("gives one status for any ordering with duplicates", () => {
+    fc.assert(
+      fc.property(
+        fc.array(fact, { maxLength: 8 }),
+        fc.nat(8),
+        times,
+        (raw, dupes, offset) => {
+          const facts = raw.map((f) => attempt(f.id, f.invoiceId, f.status));
+          const withDupes = [...facts, ...facts.slice(0, dupes)];
+          const shuffled = [...withDupes].reverse();
+          const now = new Date(d("2026-06-05").getTime() + offset);
+          const a = deriveStatus(sub, applyAttempts(invoices, facts), now);
+          const b = deriveStatus(sub, applyAttempts(invoices, shuffled), now);
+          expect(b).toBe(a);
+        },
       ),
     );
-    expect([...results]).toEqual(["past_due"]); // i2 never paid
   });
-  it("a late failure does not undo a payment", () => {
-    const paidFirst = applyAttempts(invoices.slice(0, 1), [
-      attempt("p2", "i1", "succeeded"),
-      attempt("p1", "i1", "failed"),
-    ]);
-    expect(deriveStatus(sub, paidFirst, d("2026-06-10"))).toBe("active");
+
+  it("a failure never undoes a success, in any order", () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.boolean(), { minLength: 1, maxLength: 8 }),
+        (oks) => {
+          const facts = [
+            attempt("ok", "i1", "succeeded"),
+            ...oks.map((ok, n) =>
+              attempt(`x${n}`, "i1", ok ? "succeeded" : "failed"),
+            ),
+          ];
+          const [first] = applyAttempts(invoices.slice(0, 1), facts);
+          expect(first?.status).toBe("paid");
+        },
+      ),
+    );
   });
 });

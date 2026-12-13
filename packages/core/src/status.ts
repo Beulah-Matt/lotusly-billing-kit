@@ -23,24 +23,33 @@ export function applyAttempts(
   );
 }
 
+/** An invoice stays `past_due` for this long after its due date, then the subscription is canceled. */
+export const GRACE_MS = 24 * 60 * 60 * 1000;
+
 /** ADR 0002: status = f(subscription, invoices, now). Pure and total. */
 export function deriveStatus(
   subscription: Subscription,
   invoices: readonly Invoice[],
   now: Date,
 ): SubscriptionStatus {
-  if (subscription.cancelAtPeriodEnd && now >= subscription.periodEnd) {
+  const unpaidDueDates = invoices
+    .filter(
+      (i) =>
+        i.subscriptionId === subscription.id &&
+        i.status === "open" &&
+        i.dueAt !== undefined,
+    )
+    .map((i) => (i.dueAt as Date).getTime());
+  const oldestDue = Math.min(...unpaidDueDates);
+
+  if (
+    (subscription.cancelAtPeriodEnd && now >= subscription.periodEnd) ||
+    now.getTime() >= oldestDue + GRACE_MS
+  ) {
     return "canceled";
   }
   if (subscription.trialEnd !== undefined && now < subscription.trialEnd) {
     return "trialing";
   }
-  const overdue = invoices.some(
-    (i) =>
-      i.subscriptionId === subscription.id &&
-      i.status === "open" &&
-      i.dueAt !== undefined &&
-      i.dueAt <= now,
-  );
-  return overdue ? "past_due" : "active";
+  return now.getTime() >= oldestDue ? "past_due" : "active";
 }

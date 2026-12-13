@@ -13,5 +13,5 @@ export type {
   Plan,
   ResolveInput,
 } from "./entitlements.js";
-export { applyAttempts, deriveStatus } from "./status.js";
+export { applyAttempts, deriveStatus, GRACE_MS } from "./status.js";
 export type { SubscriptionStatus } from "./status.js";
