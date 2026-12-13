@@ -6,3 +6,12 @@ export type * from "./events.js";
 export type * from "./ports/provider.js";
 export type * from "./ports/store.js";
 export type * from "./ports/support.js";
+export { can, limit, resolveEntitlements } from "./entitlements.js";
+export type {
+  Catalogue,
+  EntitlementSnapshot,
+  Plan,
+  ResolveInput,
+} from "./entitlements.js";
+export { applyAttempts, deriveStatus } from "./status.js";
+export type { SubscriptionStatus } from "./status.js";
