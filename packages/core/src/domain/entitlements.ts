@@ -1,5 +1,5 @@
-import type { Account, EntitlementGrant } from "./entities/index.js";
-import type { SubscriptionStatus } from "./status.js";
+import type { Account, EntitlementGrant } from "../entities/index.js";
+import type { SubscriptionStatus } from "../entities/index.js";
 
 export type EntitlementSnapshot = Account["entitlements"];
 

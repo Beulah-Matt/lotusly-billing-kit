@@ -2,10 +2,8 @@ import type {
   Invoice,
   PaymentAttempt,
   Subscription,
-} from "./entities/index.js";
-
-export type SubscriptionStatus =
-  "trialing" | "active" | "past_due" | "canceled";
+  SubscriptionStatus,
+} from "../entities/index.js";
 
 /**
  * Folds payment-attempt facts into invoices. An invoice is paid if any attempt
