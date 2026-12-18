@@ -1,0 +1,72 @@
+name: Claude review
+
+# pull_request_target runs this file as it is on develop, with secrets, so fork pull requests can be
+# reviewed too. Never check out or run the pull request's code in this workflow: the action fetches it
+# itself and restores CLAUDE.md and .claude/ from develop.
+on:
+  pull_request_target:
+    branches: [develop]
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    # Version pull requests only contain generated version bumps. Other labels do not start a review.
+    if: ${{ !github.event.pull_request.draft && !startsWith(github.head_ref, 'changeset-release/') && (github.event.action != 'labeled' || github.event.label.name == 'claude-review') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # A fork's author has no write access, so a maintainer starts each fork review by adding the
+      # claude-review label. Until then the check fails, so the pull request cannot merge unreviewed.
+      - name: Wait for a maintainer on fork pull requests
+        if: ${{ github.event.pull_request.head.repo.full_name != github.repository && github.event.action != 'labeled' }}
+        run: |
+          echo "::error::Fork pull request: a maintainer starts the review by adding the claude-review label (remove and re-add it after new pushes)"
+          exit 1
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # The review reads REVIEW.md from the default branch, which a fresh checkout does not record.
+      - name: Record the default branch
+        run: git remote set-head origin --auto
+      - uses: anthropics/claude-code-action@v1
+        id: claude
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          allow_fork_prs: "true"
+          prompt: "/code-review medium --comment ${{ github.event.pull_request.number }}"
+          claude_args: |
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment ${{ github.event.pull_request.number }}:*),Bash(gh api repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/comments:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*)"
+      # The action succeeds even when Claude stops early, so fail if the review produced no result.
+      - name: Post the review summary
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+          RESULT_FILE: ${{ steps.claude.outputs.execution_file }}
+        run: |
+          if [ ! -s "$RESULT_FILE" ]; then
+            echo "::error::Claude produced no execution file, so the review did not finish"; exit 1
+          fi
+          summary=$(jq -r '[.[] | select(.type == "result" and .is_error == false)] | last | .result // ""' "$RESULT_FILE")
+          if [ -z "$summary" ]; then
+            echo "::error::Claude finished without a review"; exit 1
+          fi
+          body=$(printf '## Claude review\n\n%s\n' "$summary")
+          # Keep one summary per pull request: update the last one this workflow posted, if any.
+          id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("## Claude review"))) | .id' | tail -n 1)
+          if [ -n "$id" ]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" > /dev/null
+          else
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "$body"
+          fi

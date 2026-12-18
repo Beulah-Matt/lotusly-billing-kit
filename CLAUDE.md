@@ -128,6 +128,12 @@ Every modified line should have a direct reason tied to the task.
 
 ---
 
+## Code Review
+
+When reviewing code, also apply the rules in REVIEW.md.
+
+---
+
 ## Testing and Verification
 
 When fixing bugs:
