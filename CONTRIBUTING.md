@@ -52,7 +52,7 @@ A pull request that needs to break one of these needs a new ADR first.
 
 ## Making a change
 
-1. Fork and create a branch from `main`: `fix/short-description` or `feat/short-description`.
+1. Fork and create a branch from `develop`: `fix/short-description` or `feat/short-description`.
 2. Write the test first where you can. For a bug, add a test that fails without your fix.
 3. Make the change. Keep the pull request focused on one thing.
 4. Run `pnpm lint && pnpm typecheck && pnpm test`.
