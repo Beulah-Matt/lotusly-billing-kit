@@ -1,6 +1,6 @@
 {
   "name": "@lotusly/billing-core",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Billing domain, use cases and port definitions. No I/O, no runtime dependencies.",
   "license": "MIT",
   "type": "module",
