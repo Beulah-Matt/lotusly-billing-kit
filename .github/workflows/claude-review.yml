@@ -32,10 +32,15 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          prompt: "/code-review medium --comment ${{ github.event.pull_request.number }}"
+          prompt: |
+            Use the Skill tool to run the code-review skill with the arguments: medium --comment ${{ github.event.pull_request.number }}
+            Apply the rules in REVIEW.md at the repository root.
+            Wait for the review to finish. Then post exactly one summary comment, even when there are no findings, with:
+            gh pr comment ${{ github.event.pull_request.number }} --body "..."
+            The first line of that comment must be exactly: ## Claude review
+            Below it, list the findings in one line each, or say that there were none. If the review could not be completed, do not post the comment.
           claude_args: |
-            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment ${{ github.event.pull_request.number }}:*),Bash(gh api repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/comments:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*)"
-            --append-system-prompt "Apply the rules in REVIEW.md at the repository root. Wait for every review agent to finish before ending. After the review, always post one short summary comment on the pull request with gh pr comment, even when there are no findings."
+            --allowedTools "Skill,Read,mcp__github_inline_comment__create_inline_comment,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment ${{ github.event.pull_request.number }}:*),Bash(gh api repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/comments:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*)"
       # The action succeeds even when Claude stops early, so check that a review was posted.
       - name: Check that a review was posted
         env:
@@ -43,7 +48,7 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
         run: |
           count=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
-            --jq '.[] | select(.user.login == "github-actions[bot]" and .created_at >= env.REVIEW_STARTED_AT) | .id' | wc -l)
+            --jq '.[] | select(.user.login == "github-actions[bot]" and .created_at >= env.REVIEW_STARTED_AT and (.body | startswith("## Claude review"))) | .id' | wc -l)
           echo "Review summary comments posted: $count"
           if [ "$count" -eq 0 ]; then
             echo "::error::Claude finished without posting a review"; exit 1
