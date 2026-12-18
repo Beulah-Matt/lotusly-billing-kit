@@ -51,4 +51,12 @@ jobs:
           if [ -z "$summary" ]; then
             echo "::error::Claude finished without a review"; exit 1
           fi
-          printf '## Claude review\n\n%s\n' "$summary" | gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file -
+          body=$(printf '## Claude review\n\n%s\n' "$summary")
+          # Keep one summary per pull request: update the last one this workflow posted, if any.
+          id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("## Claude review"))) | .id' | tail -n 1)
+          if [ -n "$id" ]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" > /dev/null
+          else
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "$body"
+          fi

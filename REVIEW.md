@@ -21,4 +21,5 @@ Report missing tests required by [Testing expectations](CONTRIBUTING.md#testing-
 ## Do not report
 
 - Packages or features the docs describe as planned but that do not exist yet.
-- Style preferences, or problems that predate the change.
+- Style preferences, or problems that predate the change, unless the change re-exposes them.
+- Nitpicks: anything that does not affect correctness, security, money, data or behaviour users rely on. Report only findings with real impact.
