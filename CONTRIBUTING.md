@@ -52,7 +52,7 @@ A pull request that needs to break one of these needs a new ADR first.
 
 ## Making a change
 
-`develop` has the latest changes and is where all work lands. `main` is the stable branch that releases are made from. Changes reach `main` only by promotion: `develop` to `staging` to `main`.
+`develop` has the latest changes and is where all work lands, including the version bumps from your changesets. `main` is the stable branch. Packages are published only from `main`, and only stable versions are published. Changes reach `main` only by promotion: `develop` to `staging` to `main`.
 
 1. Fork and create a branch from `develop`: `fix/short-description` or `feat/short-description`.
 2. Write the test first where you can. For a bug, add a test that fails without your fix.
