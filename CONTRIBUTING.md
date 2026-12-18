@@ -52,12 +52,14 @@ A pull request that needs to break one of these needs a new ADR first.
 
 ## Making a change
 
+`develop` has the latest changes and is where all work lands. `main` is the stable branch that releases are made from. Changes reach `main` only by promotion: `develop` to `staging` to `main`.
+
 1. Fork and create a branch from `develop`: `fix/short-description` or `feat/short-description`.
 2. Write the test first where you can. For a bug, add a test that fails without your fix.
 3. Make the change. Keep the pull request focused on one thing.
 4. Run `pnpm lint && pnpm typecheck && pnpm test`.
 5. Add a changeset: `pnpm changeset`. Pick the affected packages and the bump type, and write one sentence a user of the package would understand.
-6. Open the pull request and fill in the template.
+6. Open the pull request against `develop` and fill in the template.
 
 ### Commit messages
 

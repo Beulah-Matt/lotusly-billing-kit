@@ -516,6 +516,7 @@ Lotusly is a farm management app for small and medium farms. It consumes these p
 Issues and pull requests are welcome once M1 lands. Until then, design feedback is most useful: open a discussion or comment on an ADR.
 
 - Read [`CONTRIBUTING.md`](CONTRIBUTING.md) first.
+- Branch from `develop` and open pull requests against it. `main` is the stable branch.
 - Every change to a package needs a changeset (`pnpm changeset`).
 - New providers and stores must pass their contract suite.
 - The port interfaces are the public contract. Additions are minor releases; removals or changed meaning are major.
