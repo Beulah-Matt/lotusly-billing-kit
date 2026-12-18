@@ -8,7 +8,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Enforce develop -> staging -> main
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
         run: |
+          if [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]; then
+            echo "PRs into $GITHUB_BASE_REF must come from this repository, not a fork. Open fork PRs against develop"; exit 1
+          fi
           if [ "$GITHUB_BASE_REF" = "staging" ] && [ "$GITHUB_HEAD_REF" != "develop" ]; then
             echo "PRs into staging must come from develop"; exit 1
           fi
